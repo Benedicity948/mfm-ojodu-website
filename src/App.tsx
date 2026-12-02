@@ -414,7 +414,7 @@ function Hero() {
     if (reduceMotion) return;
     const timer = window.setInterval(() => {
       setWordIndex((current) => (current + 1) % heroWords.length);
-    }, 2300);
+    }, 3600);
     return () => window.clearInterval(timer);
   }, [reduceMotion]);
 
@@ -477,7 +477,7 @@ function Hero() {
             MFM Ojodu Region 31
           </p>
           <h1 className="font-display text-[clamp(3.35rem,8vw,7.15rem)] font-medium leading-[.99] tracking-[-.055em]">
-            A home for
+            A home of
             <br />
             <span className="relative inline-block text-gold">
               <span className="relative inline-grid h-[1em] align-bottom overflow-hidden">
@@ -487,11 +487,23 @@ function Hero() {
                 <AnimatePresence initial={false}>
                   <motion.span
                     key={heroWords[wordIndex]}
-                    initial={{ opacity: 0, filter: "blur(5px)" }}
-                    animate={{ opacity: 1, filter: "blur(0px)" }}
-                    exit={{ opacity: 0, filter: "blur(5px)" }}
+                    initial={{
+                      opacity: 0,
+                      filter: "blur(6px)",
+                      textShadow: "0 0 18px rgba(255, 209, 102, 0)",
+                    }}
+                    animate={{
+                      opacity: 1,
+                      filter: "blur(0px)",
+                      textShadow: "0 0 18px rgba(255, 209, 102, 0.28)",
+                    }}
+                    exit={{
+                      opacity: 0,
+                      filter: "blur(6px)",
+                      textShadow: "0 0 18px rgba(255, 209, 102, 0)",
+                    }}
                     transition={{
-                      duration: reduceMotion ? 0 : 0.45,
+                      duration: reduceMotion ? 0 : 0.95,
                       ease: "easeInOut",
                     }}
                     className="absolute inset-0 whitespace-nowrap"
@@ -503,7 +515,7 @@ function Hero() {
               <motion.span
                 className="absolute -right-7 -top-2 text-2xl text-rose sm:-right-9 sm:text-3xl"
                 animate={{ rotate: [0, 18, 0], scale: [1, 1.12, 1] }}
-                transition={{ duration: 4.5, repeat: Infinity }}
+                transition={{ duration: 6.5, repeat: Infinity }}
                 aria-hidden="true"
               >
                 ✦
