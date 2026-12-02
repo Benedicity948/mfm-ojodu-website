@@ -7,12 +7,16 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "predev:web": "node scripts/sync-gallery-manifest.js",
     "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "node --watch server/index.js",
     "dev:web": "vite",
+    "prebuild": "node scripts/sync-gallery-manifest.js",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "start": "node server/index.js",
+    "cloudinary:migrate": "node --env-file-if-exists=.env scripts/migrate-cloudinary.js",
+    "media:compress": "node --env-file-if-exists=.env scripts/compress-videos.js",
     "test": "node --test"
   },
   "dependencies": {
@@ -26,6 +30,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "cloudinary": "^2.11.0",
     "concurrently": "^9.2.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",

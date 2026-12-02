@@ -5,14 +5,38 @@ import {
   useReducedMotion,
 } from "framer-motion";
 import { SocialLinks } from "./components/SocialLinks";
+import { cloudinaryMediaUrl } from "./cloudinary";
+import galleryImages from "./gallery-images";
 import logo from "./assets/mfm-ojodu-region-31-logo.png";
+import galleryPhotoFiles from "./gallery-photos.json";
 import galleryVideoFiles from "./gallery-videos.json";
-import choir from "./assets/gallery/mfm-gallery-feature-choir.jpg";
-import choirLarge from "./assets/gallery/mfm-gallery-feature-prayer.jpg";
-import preacher from "./assets/gallery/mfm-gallery-photo-bzuo-8821.jpg";
-import minister from "./assets/gallery/mfm-gallery-photo-exqj-1681.jpg";
-import worshipOne from "./assets/gallery/mfm-gallery-feature-community-worship.jpg";
-import worshipTwo from "./assets/gallery/mfm-gallery-feature-hero-worship.jpg";
+
+const cloudinaryMediaEnabled =
+  import.meta.env.VITE_CLOUDINARY_MEDIA_ENABLED === "true";
+
+const siteLogo = cloudinaryMediaEnabled
+  ? cloudinaryMediaUrl(
+      "image",
+      "mfm-ojodu-site/brand/mfm-ojodu-region-31-logo",
+      "",
+    )
+  : logo;
+
+function galleryImageUrl(filename: string) {
+  if (cloudinaryMediaEnabled) {
+    return cloudinaryMediaUrl(
+      "image",
+      `mfm-ojodu-site/gallery/${filename.replace(/\.[^.]+$/, "")}`,
+      "",
+    );
+  }
+
+  const localImage = galleryImages[`./assets/gallery/${filename}`];
+  if (!localImage) {
+    throw new Error(`Missing local gallery image: ${filename}`);
+  }
+  return localImage;
+}
 
 type HeroSlide = {
   image: string;
@@ -22,21 +46,23 @@ type HeroSlide = {
 
 const heroSlides: HeroSlide[] = [
   {
-    image: worshipTwo,
+    image: galleryImageUrl("mfm-gallery-feature-hero-worship.jpg"),
     alt: "A member of the congregation worshipping with her hands raised",
     note: "A place to worship together",
   },
   {
-    image: choir,
+    image: galleryImageUrl("mfm-gallery-feature-choir.jpg"),
     alt: "The church choir singing together",
     note: "A place to lift your voice",
   },
   {
-    image: worshipOne,
+    image: galleryImageUrl("mfm-gallery-feature-community-worship.jpg"),
     alt: "A member of the church family worshipping with an open heart",
     note: "A place to encounter God",
   },
 ];
+
+const heroWords = ["FAITH", "FIRE", "FELLOWSHIP", "WORSHIP", "PRAYER"];
 
 const navItems = [
   { href: "#home", label: "Home" },
@@ -76,55 +102,40 @@ const ministryCards = [
   },
 ];
 
-type PhotoCategory = "Worship" | "Choir" | "Community" | "Word";
 type GalleryPhoto = {
   image: string;
   alt: string;
-  category: PhotoCategory;
   featured?: boolean;
 };
 
-const galleryImages = import.meta.glob<string>(
-  "./assets/gallery/mfm-gallery-*.jpg",
-  { eager: true, import: "default" },
-);
-
 const galleryPhotoDetails: Record<
   string,
-  Pick<GalleryPhoto, "alt" | "category" | "featured">
+  Pick<GalleryPhoto, "alt" | "featured">
 > = {
   "mfm-gallery-feature-hero-worship.jpg": {
     alt: "Worship during a church service",
-    category: "Worship",
     featured: true,
   },
   "mfm-gallery-feature-prayer.jpg": {
     alt: "A congregation member praying",
-    category: "Worship",
   },
   "mfm-gallery-feature-choir.jpg": {
     alt: "The church choir singing",
-    category: "Choir",
   },
   "mfm-gallery-feature-community-worship.jpg": {
     alt: "A woman worshipping with the congregation",
-    category: "Worship",
   },
   "mfm-gallery-photo-bzuo-8821.jpg": {
     alt: "A minister sharing the message",
-    category: "Word",
   },
   "mfm-gallery-photo-caqh-3394.jpg": {
     alt: "The church gathered for worship",
-    category: "Community",
   },
   "mfm-gallery-photo-chiv-1290.jpg": {
     alt: "Church members praying together",
-    category: "Community",
   },
   "mfm-gallery-photo-exqj-1681.jpg": {
     alt: "A speaker sharing a message from the pulpit",
-    category: "Word",
   },
 };
 
@@ -150,19 +161,12 @@ function galleryPhotoAlt(filename: string) {
   )}`;
 }
 
-const galleryPhotos: GalleryPhoto[] = Object.entries(galleryImages)
-  .filter(([path]) => !duplicateGalleryPhotos.has(path.split("/").pop() ?? path))
-  .sort(([left], [right]) => left.localeCompare(right))
-  .map(([path, image]) => {
-    const filename = path.split("/").pop() ?? path;
-    return {
-      image,
-      ...(galleryPhotoDetails[filename] ?? {
-        alt: galleryPhotoAlt(filename),
-        category: "Community" as const,
-      }),
-    };
-  });
+const galleryPhotos: GalleryPhoto[] = galleryPhotoFiles
+  .filter((filename) => !duplicateGalleryPhotos.has(filename))
+  .map((filename) => ({
+    image: galleryImageUrl(filename),
+    ...(galleryPhotoDetails[filename] ?? { alt: galleryPhotoAlt(filename) }),
+  }));
 
 type GalleryVideo = {
   url: string;
@@ -193,17 +197,13 @@ function galleryVideoTitle(filename: string) {
 const galleryVideos: GalleryVideo[] = [...galleryVideoFiles]
   .sort((left, right) => left.localeCompare(right))
   .map((filename) => ({
-    url: `/videos/${encodeURIComponent(filename)}`,
+    url: cloudinaryMediaUrl(
+      "video",
+      `mfm-ojodu-site/videos/${filename.replace(/\.[^.]+$/, "")}`,
+      `/videos/${encodeURIComponent(filename)}`,
+    ),
     title: galleryVideoTitle(filename),
   }));
-
-const galleryFilters: Array<"All moments" | PhotoCategory> = [
-  "All moments",
-  "Worship",
-  "Choir",
-  "Community",
-  "Word",
-];
 
 function Arrow({ className = "" }: { className?: string }) {
   return (
@@ -296,7 +296,7 @@ function LoadingScreen() {
             animate={{ rotate: 360 }}
             transition={{ duration: 14, ease: "linear", repeat: Infinity }}
           />
-          <img src={logo} alt="" className="h-full w-full rounded-full object-contain" />
+          <img src={siteLogo} alt="" className="h-full w-full rounded-full object-contain" />
         </div>
         <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[.32em] text-gold">Welcome home</p>
         <p className="font-display text-3xl leading-tight sm:text-4xl">Mountain of Fire</p>
@@ -333,7 +333,7 @@ function Header({ galleryPage = false }: { galleryPage?: boolean }) {
       <div className="flex min-h-[76px] items-center justify-between gap-5 px-5 sm:px-8 lg:mx-auto lg:max-w-7xl lg:px-10">
         <a href={siteHref("#home", galleryPage)} aria-label="Mountain of Fire and Miracles Ministries home" className="flex shrink-0 items-center gap-2.5">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-white shadow-sm ring-1 ring-plum/10">
-            <img src={logo} alt="" className="h-11 w-11 rounded-full object-contain" />
+            <img src={siteLogo} alt="" className="h-11 w-11 rounded-full object-contain" />
           </span>
           <span className="grid leading-tight">
             <span className="font-display text-[15px] font-bold text-plum sm:text-lg">Mountain of Fire</span>
@@ -405,9 +405,18 @@ function Header({ galleryPage = false }: { galleryPage?: boolean }) {
 
 function Hero() {
   const [slideIndex, setSlideIndex] = useState(0);
+  const [wordIndex, setWordIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduceMotion = useReducedMotion();
   const slide = heroSlides[slideIndex];
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const timer = window.setInterval(() => {
+      setWordIndex((current) => (current + 1) % heroWords.length);
+    }, 2300);
+    return () => window.clearInterval(timer);
+  }, [reduceMotion]);
 
   useEffect(() => {
     if (paused || reduceMotion) return;
@@ -471,7 +480,26 @@ function Hero() {
             A home for
             <br />
             <span className="relative inline-block text-gold">
-              faith &amp; fire.
+              <span className="relative inline-grid h-[1em] align-bottom overflow-hidden">
+                <span aria-hidden="true" className="invisible whitespace-nowrap">
+                  FELLOWSHIP.
+                </span>
+                <AnimatePresence initial={false}>
+                  <motion.span
+                    key={heroWords[wordIndex]}
+                    initial={{ opacity: 0, filter: "blur(5px)" }}
+                    animate={{ opacity: 1, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, filter: "blur(5px)" }}
+                    transition={{
+                      duration: reduceMotion ? 0 : 0.45,
+                      ease: "easeInOut",
+                    }}
+                    className="absolute inset-0 whitespace-nowrap"
+                  >
+                    {heroWords[wordIndex]}.
+                  </motion.span>
+                </AnimatePresence>
+              </span>
               <motion.span
                 className="absolute -right-7 -top-2 text-2xl text-rose sm:-right-9 sm:text-3xl"
                 animate={{ rotate: [0, 18, 0], scale: [1, 1.12, 1] }}
@@ -602,7 +630,7 @@ function About() {
         <Reveal className="relative mx-auto w-full max-w-xl">
           <div className="absolute -left-5 -top-5 h-32 w-32 rounded-tl-[3rem] border-l border-t border-gold sm:-left-7 sm:-top-7" />
           <div className="absolute -bottom-5 -right-4 h-40 w-40 rounded-br-[3rem] border-b border-r border-rose/60 sm:-bottom-7 sm:-right-6" />
-          <img src={choirLarge} alt="A member of the congregation praying during worship" loading="lazy" className="relative z-10 aspect-[4/4.5] w-full rounded-[2rem] object-cover object-[center_45%] shadow-2xl shadow-plum/15" />
+          <img src={galleryImageUrl("mfm-gallery-feature-prayer.jpg")} alt="A member of the congregation praying during worship" loading="lazy" className="relative z-10 aspect-[4/4.5] w-full rounded-[2rem] object-cover object-[center_45%] shadow-2xl shadow-plum/15" />
           <div className="absolute -bottom-4 right-3 z-20 rounded-2xl bg-white px-5 py-3 shadow-xl sm:right-7 sm:px-6 sm:py-4">
             <span className="font-display text-lg text-plum">Mountain of Fire</span>
             <span className="mt-0.5 block text-[8px] font-extrabold uppercase tracking-[.17em] text-rose">Ojodu Region 31</span>
@@ -696,7 +724,7 @@ function Sermons() {
             className="group relative block overflow-hidden rounded-[2rem] bg-plum-dark shadow-2xl shadow-plum/20"
             aria-label="Visit the MFM Ojodu Lagos Region 31 YouTube channel"
           >
-            <img src={preacher} alt="A minister sharing a message with the congregation" loading="lazy" className="aspect-[1.35/1] w-full object-cover transition duration-700 group-hover:scale-105" />
+            <img src={galleryImageUrl("mfm-gallery-photo-bzuo-8821.jpg")} alt="A minister sharing a message with the congregation" loading="lazy" className="aspect-[1.35/1] w-full object-cover transition duration-700 group-hover:scale-105" />
             <span className="absolute inset-0 bg-gradient-to-t from-plum-dark/90 via-plum-dark/10 to-transparent" />
             <span className="absolute left-5 top-5 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-[9px] font-extrabold uppercase tracking-[.18em] text-white backdrop-blur-md">Messages &amp; live services</span>
             <span className="absolute inset-0 grid place-items-center">
@@ -720,13 +748,13 @@ function Sermons() {
 }
 
 function Gallery() {
-  const [filter, setFilter] = useState<(typeof galleryFilters)[number]>("All moments");
-  const [mediaType, setMediaType] = useState<"Photos" | "Videos">("Photos");
+  const [mediaType, setMediaType] = useState<"Pictures" | "Videos">("Pictures");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
-  const visiblePhotos = galleryPhotos
-    .map((photo, originalIndex) => ({ ...photo, originalIndex }))
-    .filter((photo) => filter === "All moments" || photo.category === filter);
+  const visiblePhotos = galleryPhotos.map((photo, originalIndex) => ({
+    ...photo,
+    originalIndex,
+  }));
   const selectedPhoto = selectedIndex === null ? null : galleryPhotos[selectedIndex];
 
   useEffect(() => {
@@ -749,12 +777,12 @@ function Gallery() {
             <SectionTitle
               eyebrow="The moments we share"
               title={<>A little glimpse<br /><em className="text-rose">of life together.</em></>}
-              description="Browse photos and videos from worship, friendship, and life together at MFM Ojodu Region 31."
+              description="Pictures and videos from MFM Ojodu Region 31."
             />
           </Reveal>
           <Reveal delay={0.12} className="flex flex-col items-start gap-3 md:items-end">
             <div className="flex flex-wrap gap-2" role="group" aria-label="Gallery media type">
-              {(["Photos", "Videos"] as const).map((type) => (
+              {(["Pictures", "Videos"] as const).map((type) => (
                 <button
                   key={type}
                   type="button"
@@ -769,40 +797,18 @@ function Gallery() {
                       : "border border-plum/10 bg-white text-plum/70 hover:border-plum/30 hover:bg-lilac"
                   }`}
                 >
-                  {type} <span className="ml-1 opacity-70">({type === "Photos" ? galleryPhotos.length : galleryVideos.length})</span>
+                  {type} <span className="ml-1 opacity-70">({type === "Pictures" ? galleryPhotos.length : galleryVideos.length})</span>
                 </button>
               ))}
             </div>
-            {mediaType === "Photos" && (
-              <div className="flex flex-wrap gap-2">
-                {galleryFilters.map((category) => (
-                  <button
-                    key={category}
-                    type="button"
-                    onClick={() => {
-                      setFilter(category);
-                      setSelectedIndex(null);
-                    }}
-                    aria-pressed={filter === category}
-                    className={`rounded-full px-4 py-2.5 text-[10px] font-extrabold transition ${
-                      filter === category
-                        ? "bg-plum text-white shadow-lg shadow-plum/15"
-                        : "border border-plum/10 bg-white text-plum/70 hover:border-plum/30 hover:bg-lilac"
-                    }`}
-                  >
-                    {category}
-                  </button>
-                ))}
-              </div>
-            )}
           </Reveal>
         </div>
 
-        {mediaType === "Photos" ? (
+        {mediaType === "Pictures" ? (
           <motion.div layout className="mt-10 grid auto-rows-[145px] grid-cols-2 gap-3 sm:auto-rows-[175px] sm:gap-4 lg:auto-rows-[205px] lg:grid-cols-4">
             <AnimatePresence mode="popLayout">
               {visiblePhotos.map((photo, index) => {
-                const featured = filter === "All moments" && photo.featured;
+                const featured = photo.featured;
                 return (
                   <motion.button
                     key={photo.originalIndex}
@@ -815,19 +821,13 @@ function Gallery() {
                     onClick={() => setSelectedIndex(photo.originalIndex)}
                     aria-label={`Open photo: ${photo.alt}`}
                     className={`group relative min-h-0 overflow-hidden rounded-2xl bg-lilac text-left shadow-md shadow-plum/5 sm:rounded-[1.4rem] ${
-                      featured ? "col-span-2 row-span-2" : index === 5 && filter === "All moments" ? "col-span-2 sm:col-span-1" : ""
+                      featured ? "col-span-2 row-span-2" : index === 5 ? "col-span-2 sm:col-span-1" : ""
                     }`}
                   >
                     <img src={photo.image} alt={photo.alt} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
-                    <span className="absolute inset-0 bg-gradient-to-t from-plum-dark/75 via-transparent to-transparent opacity-70 transition-opacity group-hover:opacity-100" />
-                    <span className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 sm:bottom-4 sm:left-4 sm:right-4">
-                      <span>
-                        <span className="block font-display text-base text-white sm:text-lg">{photo.category}</span>
-                        <span className="mt-0.5 block text-[9px] text-white/75">{photo.alt}</span>
-                      </span>
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/55 bg-white/15 text-white backdrop-blur-sm transition group-hover:bg-gold group-hover:text-plum">
-                        <span aria-hidden="true">↗</span>
-                      </span>
+                    <span className="absolute inset-0 bg-plum-dark/0 transition-colors group-hover:bg-plum-dark/10" />
+                    <span className="absolute bottom-3 right-3 grid h-8 w-8 place-items-center rounded-full border border-white/55 bg-white/70 text-plum opacity-0 shadow-sm backdrop-blur-sm transition group-hover:opacity-100">
+                      <span aria-hidden="true">↗</span>
                     </span>
                   </motion.button>
                 );
@@ -852,7 +852,7 @@ function Gallery() {
                     controls
                     playsInline
                     preload="none"
-                    poster={logo}
+                    poster={siteLogo}
                     aria-label={`Play video: ${video.title}`}
                     className="aspect-video w-full bg-plum-dark object-contain"
                   >
@@ -892,7 +892,6 @@ function Gallery() {
               <img src={selectedPhoto.image} alt={selectedPhoto.alt} className="max-h-[76vh] min-h-52 w-full rounded-[1.2rem] object-contain sm:rounded-[1.5rem]" />
               <div className="flex items-center justify-between gap-4 px-3 py-3 sm:px-5">
                 <div>
-                  <p className="font-display text-lg text-plum">{selectedPhoto.category}</p>
                   <p className="text-xs text-ink/60">{selectedPhoto.alt}</p>
                 </div>
                 <span className="text-xs font-bold text-plum/55">{selectedIndex + 1} / {galleryPhotos.length}</span>
@@ -951,7 +950,7 @@ function PastorWelcome() {
       <div className="relative mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-20">
         <Reveal className="relative mx-auto w-full max-w-lg">
           <div className="absolute -inset-3 rounded-[2rem] border border-gold/35" />
-          <img src={minister} alt="A minister sharing a message during a church service" loading="lazy" className="relative aspect-[4/4.2] w-full rounded-[1.7rem] object-cover object-[center_30%]" />
+          <img src={galleryImageUrl("mfm-gallery-photo-exqj-1681.jpg")} alt="A minister sharing a message during a church service" loading="lazy" className="relative aspect-[4/4.2] w-full rounded-[1.7rem] object-cover object-[center_30%]" />
           <span className="absolute -bottom-4 right-4 rounded-full bg-gold px-5 py-3 text-[9px] font-extrabold uppercase tracking-[.17em] text-plum-dark shadow-xl">MFM Ojodu Region 31</span>
           <span className="absolute -left-5 top-8 grid h-12 w-12 place-items-center rounded-full bg-rose text-xl text-white shadow-lg">✦</span>
         </Reveal>
@@ -1022,7 +1021,7 @@ function VisitAndGiving() {
           </div>
         </div>
         <div id="giving" className="relative flex min-h-[290px] flex-col justify-between overflow-hidden bg-plum-dark p-7 text-white sm:p-10 lg:min-h-[360px]">
-          <img src={worshipOne} alt="A member of the church worshipping" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-35" />
+          <img src={galleryImageUrl("mfm-gallery-feature-community-worship.jpg")} alt="A member of the church worshipping" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-35" />
           <div className="absolute inset-0 bg-gradient-to-br from-plum/90 via-plum-dark/75 to-plum-dark/90" />
           <div className="relative">
             <span className="grid h-12 w-12 place-items-center rounded-full bg-gold text-xl text-plum">♡</span>
@@ -1128,7 +1127,7 @@ function Footer({ galleryPage = false }: { galleryPage?: boolean }) {
         <div>
           <a href={siteHref("#home", galleryPage)} className="inline-flex items-center gap-3">
             <span className="grid h-14 w-14 place-items-center rounded-full bg-white p-1 shadow-lg">
-              <img src={logo} alt="" className="h-full w-full rounded-full object-contain" />
+              <img src={siteLogo} alt="" className="h-full w-full rounded-full object-contain" />
             </span>
             <span>
               <span className="block font-display text-xl">Mountain of Fire</span>

@@ -4,3 +4,8 @@ dist/
 *.tsbuildinfo
 server/data/
 /public/videos/
+.env
+.env.*
+!.env.example
+.media-staging/
+.cloudinary-migration.json
